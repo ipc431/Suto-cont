@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suto Cont</title>
+<meta name="claude:search" content="Suto Cont turns an uploaded photo into an emoji mosaic. You can zoom in to see the individual emoji and download the result. Black and silver design with layered metallic discs.">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#000;--coal:#0d0e0d;--steel:#3a3d39;--silver:#c9ccc3;--mist:#8d9189;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--ink);color:var(--silver);font:300 16px/1.6 Jost,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.discs{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.discs i{position:absolute;right:var(--r);top:var(--t);width:min(70vw,620px);height:74px;border-radius:99px;background:linear-gradient(90deg,#000 20%,#2b2d2a 55%,#d9dcd2 80%,#4a4d48 90%,#8b8f86)}
+.discs i::after{content:"";position:absolute;inset:0 2px 24px;border-radius:99px;background:linear-gradient(100deg,#000 25%,#141513 65%,#30332f)}
+.discs::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000 25%,rgba(0,0,0,.6) 65%,rgba(0,0,0,.25))}
+.wrap{position:relative;max-width:960px;margin:auto;padding:0 20px 56px}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+.brand{font:400 24px Marcellus,Georgia,serif;letter-spacing:.06em;color:#eef0e9}
+button{font:400 15px Jost,system-ui,sans-serif;color:var(--silver);background:rgba(13,14,13,.8);border:1px solid var(--steel);border-radius:99px;padding:11px 22px;cursor:pointer}
+button:hover{border-color:var(--silver)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button.main{background:linear-gradient(100deg,#8f938a,#eef0e8 50%,#989c93);color:#000;border:0;font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+h1{font:400 clamp(36px,7vw,62px)/1.12 Marcellus,Georgia,serif;color:#f1f3ec;max-width:13ch;margin:7vh 0 16px}
+.lead{max-width:40ch;color:var(--mist);margin-bottom:30px}
+#drop{display:block;max-width:520px;border:1px solid var(--steel);border-radius:28px;padding:34px 24px;background:rgba(8,9,8,.78);text-align:center}
+#drop.over{border-color:#fff}
+#drop p{color:var(--mist);font-size:14px;margin-top:14px}
+#msg{min-height:26px;margin:14px 0;color:#e8eae3}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+#view{height:62vh;min-height:320px;border:1px solid var(--steel);border-radius:20px;background:var(--coal);overflow:hidden;position:relative;touch-action:none;cursor:grab}
+#view canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+label.opt{display:flex;align-items:center;gap:10px;font-size:14px}
+select{background:var(--coal);color:var(--silver);border:1px solid var(--steel);border-radius:99px;padding:9px 14px;font:inherit}
+input[type=range]{accent-color:#c9ccc3;width:130px}
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:5}
+aside{position:fixed;z-index:6;top:0;bottom:0;right:0;width:min(340px,88vw);background:#090a09;border-left:1px solid var(--steel);padding:calc(24px + env(safe-area-inset-top,0px)) 26px calc(24px + env(safe-area-inset-bottom,0px));overflow:auto}
+aside h2{font:400 28px/1.25 Marcellus,Georgia,serif;color:#f1f3ec;margin:30px 0 8px}
+aside a{display:block;color:#eef0e8;text-decoration:none;border-bottom:1px solid var(--steel);padding:16px 0}
+aside a:hover{border-color:#fff}
+#saver{position:fixed;inset:0;z-index:7;background:#000;padding:30px 20px;overflow:auto;text-align:center}
+#saver img{max-width:100%;max-height:70vh;margin:16px 0}
+</style>
+</head>
+<body>
+<div class="discs" aria-hidden="true" id="discs"></div>
+<div class="wrap">
+<header><div class="brand">Suto Cont</div><button id="devBtn">Developer</button></header>
+<main>
+<section id="home">
+<h1>Your portrait, composed of emoji</h1>
+<p class="lead">Upload a photo. From afar it looks like you; zoom in and every detail is an emoji.</p>
+<div id="drop"><button class="main" id="pick">Upload image</button><p>Or drag a photo here. It stays on your device.</p></div>
+</section>
+<input type="file" id="file" accept="image/*" hidden>
+<p id="msg" role="status"></p>
+<section id="result" hidden>
+<div id="view" aria-label="Emoji image. Drag to move, pinch or scroll to zoom."></div>
+<div class="bar"><button id="zin">Zoom in</button><button id="zout">Zoom out</button><button id="fit">Fit to screen</button></div>
+<div class="bar">
+<label class="opt">Detail <select id="detail"><option value="100">Large emoji</option><option value="180" selected>Sharp</option><option value="260">Extra sharp</option></select></label>
+<label class="opt">Likeness <input type="range" id="like" min="0" max="85" value="45"></label>
+</div>
+<div class="bar"><button class="main" id="save">Download image</button><button id="again">Upload another image</button></div>
+<p id="note" role="status"></p>
+</section>
+</main>
+</div>
+<div id="shade" hidden></div>
+<aside id="panel" hidden aria-label="Developer information">
+<button id="close">Close</button>
+<h2>Deep Upadhyay Gyawali</h2>
+<p>Developer of Suto Cont.</p>
+<a target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/_deep_upadhyay_gyawali_06_?gwpx=MWZjNThxbDJpa2Y0Zw==">Developer Instagram</a>
+<a target="_blank" rel="noopener noreferrer" href="https://ud565037-pixel.github.io/.Portfolio/?utm_source=ig&amp;utm_medium=social&amp;utm_content=link_in_bio&amp;fbclid=PAZXh0bgNhZW0CMTEAcGRvZgJzcnRjBmFwcF9pZA85MDU1OTM4NTMxNTA3NTQAAad9xDQ7DIw6btqH9LhtGTaIRR8p4nc_AyucHX0I7gsgoNI4M3x934gIgYePjQ_aem_hPTNdpLIfILPcpV8phUboQ">Developer portfolio</a>
+</aside>
+<div id="saver" hidden><p>Press and hold the image (or right-click it) and choose to save it. If that does nothing, open this page in Chrome or Safari and press Download image there.</p><img alt="Your emoji image"><br><button id="done">Close</button></div>
+<script>
+const $=id=>document.getElementById(id);
+[[-190,4],[-90,15],[-240,27],[-60,39],[-150,52],[-280,64],[-110,76],[-220,88]].forEach(([r,t])=>{const d=document.createElement('i');d.style.setProperty('--r',r+'px');d.style.setProperty('--t',t+'%');$('discs').append(d)});
+
+const SET=[..."😀😂😍😎🥶🥵🤢😈👿💀👻👽🤖🎃😺🙈🐵🐶🦊🦁🐯🐴🦄🐮🐷🐭🐰🐻🐼🐨🐸🐔🐧🐦🦆🦉🦇🐺🐗🐝🐛🦋🐌🐞🐢🐍🐙🦑🦀🐠🐬🐳🐊🐘🦍🐪🦒🐃🐑🐐🦌🐩🦃🦚🦜🦢🐇🦝🌵🎄🌲🌳🌴🌱🌿🍀🍁🍂🍃🍄🌰🌹🌺🌻🌼🌷💐🌑🌕🌙🌎🔥💧🌊⛄⭐🌈🍏🍎🍐🍊🍋🍌🍉🍇🍓🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌽🥕🥔🍠🥐🍞🧀🥚🍳🥓🥩🍗🍔🍟🍕🌮🍚🍙🍜🍣🍤🍦🍩🍪🎂🍫🍬🍭🍯🥛☕🍵🍷⚽🏀🏈🎱🎳🎯🎲🎸🎹🎺🚗🚕🚙🚌🚓🚒🚜🚀🛸⛵⚓🗿🗻🌋🏰🌃🌆🌌📱💻📷🎥📺⏰💡🔦📦📘📗📕📙📓📰💰💎🔧🔨🔩🔗🔮💊🎈🎀🎁👑🎩🎓👜👞👗👕👖🧣🧤🧥🧦⚫⚪🔴🔵🟠🟡🟢🟣🟤🟥🟦🟧🟨🟩🟪🟫⬛⬜"];
+const FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+let palette,photo,output,job=0,z=1,x=0,y=0,fitZ=1;
+const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const say=t=>{$('msg').textContent=t;$('note').textContent=t};
+let ready=null;
+function glyph(ch,s){const c=make(s,s),g=c.getContext('2d');g.font=s*.86+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(ch,s/2,s*.55);return c}
+function buildPalette(){
+  return SET.map(ch=>{const d=glyph(ch,24).getContext('2d',{willReadFrequently:true}).getImageData(0,0,24,24).data;
+    let r=0,g=0,b=0,a=0;for(let i=0;i<d.length;i+=4){const k=d[i+3]/255;r+=d[i]*k;g+=d[i+1]*k;b+=d[i+2]*k;a+=k}
+    return a>60?{ch,r:r/a,g:g/a,b:b/a}:null}).filter(Boolean);
+}
+async function render(keep){
+  const id=++job;say('Composing your emoji image…');$('save').disabled=true;ready=null;
+  await new Promise(r=>setTimeout(r,40));
+  try{
+    palette=palette||buildPalette();
+    if(!palette.length)throw 0;
+    const iw=photo.naturalWidth,ih=photo.naturalHeight,want=+$('detail').value;
+    let cols=iw>=ih?want:Math.max(8,Math.round(want*iw/ih)),rows=Math.max(8,Math.round(cols*ih/iw));
+    const size=Math.max(8,Math.floor(Math.min(32,Math.sqrt(14e6/(cols*rows)),8000/Math.max(cols,rows))));
+    const small=make(cols,rows),sg=small.getContext('2d',{willReadFrequently:true});
+    sg.fillStyle='#000';sg.fillRect(0,0,cols,rows);sg.imageSmoothingQuality='high';sg.drawImage(photo,0,0,cols,rows);
+    const px=sg.getImageData(0,0,cols,rows).data,out=make(cols*size,rows*size),g=out.getContext('2d');
+    const near=new Map(),sprites=new Map(),like=$('like').value/100;
+    for(let row=0;row<rows;row++){
+      for(let col=0;col<cols;col++){
+        const i=(row*cols+col)*4,r=px[i],gr=px[i+1],b=px[i+2],key=(r>>3)<<10|(gr>>3)<<5|b>>3;
+        let list=near.get(key);
+        if(!list){const dist=p=>2*(p.r-r)**2+4*(p.g-gr)**2+3*(p.b-b)**2;list=palette.slice().sort((m,n)=>dist(m)-dist(n)).slice(0,3);near.set(key,list)}
+        const p=list[(col*7+row*13)%list.length];
+        let s=sprites.get(p.ch);if(!s){s=glyph(p.ch,size);sprites.set(p.ch,s)}
+        g.globalAlpha=1;g.fillStyle=`rgb(${r},${gr},${b})`;g.fillRect(col*size,row*size,size,size);
+        g.drawImage(s,col*size,row*size);
+        g.globalAlpha=like;g.fillRect(col*size,row*size,size,size);
+      }
+      if(row%12==11){await new Promise(r=>setTimeout(r));if(id!==job)return}
+    }
+    output=out;$('home').hidden=true;$('result').hidden=false;
+    $('view').replaceChildren(out);if(!keep)fit();else apply();
+    say('Preparing the download…');
+    out.toBlob(b=>{if(id!==job)return;ready=b;$('save').disabled=false;say(b?'Ready. Zoom in to see the emoji.':'The image is too large to save. Choose Large emoji.');if(!b)$('save').disabled=true},'image/jpeg',.92);
+  }catch(e){say('This image could not be converted. Choose a smaller photo or try another browser.')}
+}
+function load(f){
+  if(!f)return;
+  if(!f.type.startsWith('image/'))return say('Choose an image file, such as JPG or PNG.');
+  const rd=new FileReader();
+  rd.onload=()=>{const im=new Image();im.onload=()=>{photo=im;output=null;render()};im.onerror=()=>say('This format cannot be opened here. Try a JPG or PNG.');im.src=rd.result};
+  rd.onerror=()=>say('The file could not be read. Try again.');rd.readAsDataURL(f);
+}
+function apply(){if(output)output.style.transform=`translate(${x}px,${y}px) scale(${z})`}
+function fit(){const v=$('view');fitZ=z=Math.min(v.clientWidth/output.width,v.clientHeight/output.height);x=(v.clientWidth-output.width*z)/2;y=(v.clientHeight-output.height*z)/2;apply()}
+function zoom(f,cx,cy){if(!output)return;const v=$('view');cx=cx??v.clientWidth/2;cy=cy??v.clientHeight/2;
+  const n=Math.min(6,Math.max(fitZ*.8,z*f));x=cx-(cx-x)*n/z;y=cy-(cy-y)*n/z;z=n;apply()}
+const view=$('view'),pts=new Map();
+const at=e=>{const r=view.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,at(e))};
+view.onpointermove=e=>{const old=pts.get(e.pointerId);if(!old)return;const p=at(e);
+  if(pts.size==1){x+=p.x-old.x;y+=p.y-old.y;apply()}
+  else if(pts.size==2){const o=[...pts].find(q=>q[0]!==e.pointerId)[1];x+=(p.x-old.x)/2;y+=(p.y-old.y)/2;
+    zoom(Math.hypot(p.x-o.x,p.y-o.y)/(Math.hypot(old.x-o.x,old.y-o.y)||1),(p.x+o.x)/2,(p.y+o.y)/2)}
+  pts.set(e.pointerId,p)};
+view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>pts.delete(e.pointerId);
+view.addEventListener('wheel',e=>{e.preventDefault();const p=at(e);zoom(e.deltaY<0?1.15:1/1.15,p.x,p.y)},{passive:false});
+$('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('fit').onclick=()=>output&&fit();
+addEventListener('resize',()=>{if(output&&Math.abs(z-fitZ)<1e-6)fit()});
+$('pick').onclick=$('again').onclick=()=>$('file').click();
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});
+addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files[0])});
+$('detail').onchange=()=>photo&&render();
+$('like').onchange=()=>photo&&render(true);
+const hosted=!!(window.claude&&window.claude.use);
+const dl=hosted?window.claude.use('downloads').catch(()=>null):null;
+let saver=null;
+if(dl)dl.then(d=>saver=d);
+function manual(why){
+  const k=Math.min(1,2048/Math.max(output.width,output.height)),c=make(Math.round(output.width*k),Math.round(output.height*k));
+  c.getContext('2d').drawImage(output,0,0,c.width,c.height);
+  $('saver').querySelector('img').src=c.toDataURL('image/jpeg',.9);$('saver').hidden=false;say(why);
+}
+$('save').onclick=async()=>{
+  if(!ready)return;
+  const name='suto-cont-emoji.jpg';
+  if(!hosted){const a=document.createElement('a');a.href=URL.createObjectURL(ready);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return say('Download started.')}
+  if(!saver)return manual('Direct download is not available in this view. Press and hold the image, or open this page in a web browser.');
+  try{await saver.save({filename:name,data:ready});say('Image saved.')}
+  catch(e){
+    if(e.code==='declined')say('Download cancelled.');
+    else if(e.code==='rate_limited')say('A save prompt is already open. Wait a moment, then try again.');
+    else manual('This app could not save the file ('+(e.code||'unknown error')+'). Press and hold the image, or open this page in a web browser.');
+  }
+};
+const panel=open=>{$('panel').hidden=$('shade').hidden=!open;(open?$('close'):$('devBtn')).focus()};
+$('devBtn').onclick=()=>panel(true);$('close').onclick=$('shade').onclick=()=>panel(false);
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('panel').hidden)panel(false)});
+$('done').onclick=()=>$('saver').hidden=true;
+</script>
+</body>
+</html>
